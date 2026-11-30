@@ -61,4 +61,44 @@ public class SensorStore
 
         return reading;
     }
+    public SensorReading? GetLatestReading(Guid sensorId)
+{
+    if (!_readings.TryGetValue(sensorId, out var queue))
+    {
+        return null;
+    }
+
+    return queue
+        .OrderByDescending(r => r.MeasuredAtUtc)
+        .FirstOrDefault();
+}
+
+public IReadOnlyCollection<SensorReading> GetReadings(
+    Guid sensorId,
+    DateTimeOffset? from,
+    DateTimeOffset? to)
+{
+    if (!_readings.TryGetValue(sensorId, out var queue))
+    {
+        return Array.Empty<SensorReading>();
+    }
+
+    var readings = queue.AsEnumerable();
+
+    if (from.HasValue)
+    {
+        readings = readings.Where(
+            r => r.MeasuredAtUtc >= from.Value);
+    }
+
+    if (to.HasValue)
+    {
+        readings = readings.Where(
+            r => r.MeasuredAtUtc <= to.Value);
+    }
+
+    return readings
+        .OrderBy(r => r.MeasuredAtUtc)
+        .ToArray();
+}
 }

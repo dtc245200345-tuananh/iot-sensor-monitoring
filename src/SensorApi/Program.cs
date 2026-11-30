@@ -94,5 +94,63 @@ app.MapPost(
         reading
     );
 });
+app.MapGet(
+    "/sensors/{id:guid}/readings/latest",
+    (Guid id, SensorStore store) =>
+{
+    var sensor = store.GetById(id);
+
+    if (sensor is null)
+    {
+        return Results.NotFound(new
+        {
+            message = "Sensor not found."
+        });
+    }
+
+    var reading = store.GetLatestReading(id);
+
+    if (reading is null)
+    {
+        return Results.NotFound(new
+        {
+            message = "No readings found for this sensor."
+        });
+    }
+
+    return Results.Ok(reading);
+});
+
+app.MapGet(
+    "/sensors/{id:guid}/readings",
+    (
+        Guid id,
+        DateTimeOffset? from,
+        DateTimeOffset? to,
+        SensorStore store
+    ) =>
+{
+    var sensor = store.GetById(id);
+
+    if (sensor is null)
+    {
+        return Results.NotFound(new
+        {
+            message = "Sensor not found."
+        });
+    }
+
+    if (from.HasValue && to.HasValue && from > to)
+    {
+        return Results.BadRequest(new
+        {
+            message = "'from' must be earlier than or equal to 'to'."
+        });
+    }
+
+    var readings = store.GetReadings(id, from, to);
+
+    return Results.Ok(readings);
+});
 
 app.Run();
